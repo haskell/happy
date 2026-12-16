@@ -103,6 +103,8 @@ extra-source-files:
         examples/LexerTest.ly
         tests/AttrGrammar001.y
         tests/AttrGrammar002.y
+        tests/Issue356.y
+        tests/Issue356Main.hs
         tests/Makefile
         tests/Partial.ly
         tests/Test.ly

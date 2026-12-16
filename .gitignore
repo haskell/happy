@@ -8,5 +8,6 @@ cabal.sandbox.config
 .*.swo
 /.vscode/
 tests/*.hs
+!tests/Issue356Main.hs
 *~
 TAGS
