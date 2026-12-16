@@ -43,6 +43,9 @@ TESTS = Test.ly TestMulti.ly TestPrecedence.ly bug001.ly \
 
 ERROR_TESTS = error001.y issue335.y
 
+GLR_TESTS = Issue356.y
+GLR_TEST_RUNS = $(patsubst %.y, %.glr.run, $(GLR_TESTS))
+
 # NOTE: `cabal` will set the `happy_datadir` env-var accordingly before invoking the test-suite
 #TEST_HAPPY_OPTS = --strict --template=..
 TEST_HAPPY_OPTS = --strict -g
@@ -65,7 +68,7 @@ TEST_HAPPY_OPTS = --strict -g
 %.d.hs : %.ly
 	$(HAPPY) $(TEST_HAPPY_OPTS) -d $< -o $@
 
-CLEAN_FILES += *.n.hs *.c.hs *.info *.hi *.bin *.exe *.o *.run.stdout *.run.stderr
+CLEAN_FILES += *.n.hs *.c.hs *.info *.hi *.bin *.exe *.o *.run.stdout *.run.stderr $(GLR_TESTS:.y=.hs) $(GLR_TESTS:.y=Data.hs)
 
 ALL_TEST_HS = $(shell echo $(TESTS) | sed -e 's/\([^\. ]*\)\.\(l\)\{0,1\}y/\1.n.hs \1.c.hs/g')
 
@@ -97,7 +100,11 @@ check.%.y : %.y
 %$(HS_PROG_EXT) : %.hs
 	$(HC) $(HC_OPTS) $($*_LD_OPTS) $< -o $@
 
-all :: path.run $(CHECK_ERROR_TESTS) $(DEBUG_TESTS) $(ALL_TESTS)
+%.glr$(HS_PROG_EXT) : %.y %Main.hs
+	$(HAPPY) $(TEST_HAPPY_OPTS) --glr --decode $<
+	$(HC) -package array -package containers --make $*Main.hs -o $@
+
+all :: path.run $(CHECK_ERROR_TESTS) $(DEBUG_TESTS) $(ALL_TESTS) $(GLR_TEST_RUNS)
 
 check-todo::
 	$(HAPPY) $(TEST_HAPPY_OPTS) -d Test.ly

@@ -22,9 +22,10 @@ This module is designed as an extension to the Haskell parser generator Happy.
 > import Happy.Grammar.ExpressionWithHole ( substExpressionWithHole )
 > import Happy.Tabular.LALR
 > import Data.Array ( Array, (!), array, assocs )
-> import Data.Char ( isSpace, isAlphaNum )
+> import Data.Char ( isSpace, isAlphaNum, isAscii, ord )
 > import Data.List ( nub, (\\), sort, find, tails )
 > import Data.Version ( showVersion )
+> import Numeric ( showHex )
 
 %-----------------------------------------------------------------------------
 File and Function Names
@@ -38,6 +39,13 @@ prefix for production names, to avoid name clashes
 
 > prefix :: String
 > prefix = "G_"
+
+> mkGSymName :: String -> String
+> mkGSymName sym = prefix ++ concatMap escapeChar sym
+>  where
+>   escapeChar c
+>     | isAscii c && isAlphaNum c || c == '_' || c == '\'' = [c]
+>     | otherwise = "_x" ++ showHex (ord c) "_"
 
 %-----------------------------------------------------------------------------
 This type represents choice of decoding style for the result
@@ -221,7 +229,7 @@ Extract the string that comes before the module declaration...
 >              , "import " ++ data_mod
 >              , start ++ " = glr_parse "
 >              , "use_filtering = " ++ show use_filtering
->              , "top_symbol = " ++ prefix ++ start_prod
+>              , "top_symbol = " ++ mkGSymName start_prod
 >              , unlines post
 >              ]
 >   start_prod = token_names g ! (let (_,_,i,_) = head $ starts g in i)
@@ -268,7 +276,7 @@ that will be used for them in the GLR parser.
 > mkGSymMap g
 >  =    [ -- (errorTok, prefix ++ "Error")
 >       ]
->    ++ [ (i, prefix ++ (token_names g) ! i)
+>    ++ [ (i, mkGSymName ((token_names g) ! i))
 >       | i <- user_non_terminals g ]   -- Non-terminals
 >    ++ [ (i, "HappyTok (" ++ mkMatch tok ++ ")")
 >       | (i,tok) <- token_specs g ]    -- Tokens (terminals)
@@ -337,7 +345,7 @@ It also shares identical reduction values as CAFs
 >                  , n `notElem` start_productions g ]
 
 >   mkRedDefn (r, Production lhs_id rhs_ids (_code,_dollar_vars) _)
->    = mkRed r ++ " = ("++ lhs ++ "," ++ show arity ++ " :: Int," ++ sem ++")"
+>    = mkRed (getName r) ++ " = ("++ lhs ++ "," ++ show arity ++ " :: Int," ++ sem ++")"
 >      where
 >         lhs = toGSym gsMap $ lhs_id
 >         arity = length rhs_ids
@@ -377,7 +385,7 @@ Create the 'GSymbol' ADT for the symbols in the grammar
 >  = str dec
 >  . str eof
 >  . str tok
->  . interleave "\n" [ str " | " . str prefix . str sym . str " "
+>  . interleave "\n" [ str " | " . str (mkGSymName sym) . str " "
 >                    | sym <- syms ]
 >  . str der
 >    -- ++ eq_inst
